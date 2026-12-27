@@ -1,0 +1,26 @@
+on property:sys.boot_completed=1
+    start mrsmith_boot
+    start mrsmith_hotkeys
+    start mrsmith_httpd
+
+service mrsmith_boot /system/bin/sh /system/bin/mrsmith_boot.sh
+    class late_start
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:magisk:s0
+
+service mrsmith_hotkeys /system/bin/sh /system/etc/mrsmith_remapper/hotkeys_daemon.sh
+    class late_start
+    user root
+    group root
+    disabled
+    seclabel u:r:magisk:s0
+
+service mrsmith_httpd /system/etc/mrsmith_remapper/busybox httpd -f -p 8080 -h /system/etc/mrsmith_remapper/www -c /system/etc/mrsmith_remapper/www/httpd.conf
+    class late_start
+    user root
+    group root
+    disabled
+    seclabel u:r:magisk:s0

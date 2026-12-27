@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jio STB Remote Hotkeys Manager</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --heading: #f0f6fc;
+    --dim: #8b949e;
+    --accent: #58a6ff;
+    --accent-hover: #1f6feb;
+    --success: #238636;
+    --success-hover: #2ea043;
+    --warning: #d29922;
+    --danger: #da3633;
+    --danger-hover: #b62324;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
+  .container { max-width: 900px; margin: 0 auto; padding-bottom: 90px; }
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  .title-group h1 { font-size: 1.35rem; color: var(--heading); display: flex; align-items: center; gap: 8px; }
+  .title-group p { font-size: 0.85rem; color: var(--dim); margin-top: 4px; }
+  .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; background: #1c2738; color: #58a6ff; border: 1px solid rgba(88,166,255,0.3); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; display: inline-block; }
+  
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .tab-btn { background: none; border: none; color: var(--dim); font-size: 0.95rem; font-weight: 600; padding: 8px 16px; border-radius: var(--radius); cursor: pointer; transition: all 0.2s; }
+  .tab-btn.active { color: var(--heading); background: var(--border); }
+  
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+  .section-title { font-size: 1.1rem; color: var(--heading); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; transition: border-color 0.2s; }
+  .card:hover, .card:focus-within { border-color: #58a6ff55; }
+  .btn-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .btn-title { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 600; color: var(--heading); }
+  .btn-icon { width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: rgba(88,166,255,0.1); }
+  .btn-meta { font-size: 0.75rem; color: var(--dim); font-family: monospace; }
+
+  .input-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: 6px; }
+  @media(max-width: 600px) { .input-row { grid-template-columns: 1fr; } }
+  
+  select, input, textarea { width: 100%; background: #0d1117; border: 1px solid var(--border); border-radius: 6px; color: var(--heading); padding: 10px 12px; font-size: 0.9rem; outline: none; }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s, transform 0.05s; white-space: nowrap; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--success); color: white; }
+  .btn-primary:hover { background: var(--success-hover); }
+  .btn-secondary { background: #21262d; color: var(--heading); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: #30363d; }
+  .btn-accent { background: #1f6feb; color: white; }
+  .btn-accent:hover { background: #388bfd; }
+  .btn-test { background: rgba(88,166,255,0.15); color: #58a6ff; border: 1px solid rgba(88,166,255,0.3); }
+  .btn-test:hover { background: rgba(88,166,255,0.25); }
+  .btn-danger { background: rgba(218,54,51,0.15); color: #f85149; border: 1px solid rgba(218,54,51,0.3); }
+  .btn-danger:hover { background: var(--danger); color: white; }
+
+  /* Add Button Form Modal / Box */
+  #addCardBox { background: #161b22; border: 2px dashed #58a6ff66; border-radius: var(--radius); padding: 18px; margin-bottom: 20px; display: none; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--dim); margin-bottom: 6px; }
+  
+  .detect-row { display: flex; gap: 8px; align-items: center; }
+  .pulse-box { display: none; background: rgba(210,153,34,0.15); border: 1px solid var(--warning); color: #e3b341; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; margin-top: 8px; align-items: center; gap: 8px; }
+  .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: #d29922; animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } 100% { opacity: 1; transform: scale(1); } }
+
+  .footer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(22,27,34,0.96); backdrop-filter: blur(8px); border-top: 1px solid var(--border); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 100; box-shadow: 0 -4px 16px rgba(0,0,0,0.4); flex-wrap: wrap; gap: 10px; }
+  .footer-inner { max-width: 900px; width: 100%; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  
+  textarea.raw-editor { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; height: 420px; resize: vertical; line-height: 1.45; }
+  
+  #toast { position: fixed; bottom: 80px; right: 24px; background: #238636; color: white; padding: 12px 20px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.25s ease-in-out; z-index: 999; }
+  #toast.show { opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>📺 Jio STB Remote Hotkeys Manager</h1>
+      <p>Configure default buttons or map new buttons on your Jio STB (JMSB200A) in real-time.</p>
+    </div>
+    <div class="status-badge" id="statusBadge">
+      <span class="status-dot"></span>
+      <span id="statusText">Checking...</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('cards')">Visual Button Remapper</button>
+    <button class="tab-btn" onclick="switchTab('raw')">Raw Config Editor (/data/adb/hotkeys.conf)</button>
+    <button class="tab-btn" onclick="switchTab('dolby')">🎛️ Dolby Audio &amp; Vision</button>
+  </div>
+
+  <div id="cardsView">
+    <!-- Default Buttons Section -->
+    <div class="section-header">
+      <div class="section-title">⭐ Primary Remote Hotkeys</div>
+    </div>
+
+    <!-- YouTube -->
+    <div class="card" data-key="KEY_F17">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">▶️</div>
+          <div>YouTube Button <span class="btn-meta">(Scancode 187 / KEY_F17 / F10)</span></div>
+        </div>
+        <button class="btn btn-test" onclick="testButtonApp('KEY_F17')">🚀 Test on TV</button>
+      </div>
+      <div class="input-row">
+        <select id="sel_KEY_F17" onchange="syncInput('KEY_F17')"></select>
+        <input type="text" id="custom_KEY_F17" placeholder="Package name or custom package/activity">
+      </div>
+    </div>
+
+    <!-- JioCinema / Prime -->
+    <div class="card" data-key="KEY_F16">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">🎬</div>
+          <div>JioCinema Button <span class="btn-meta">(Scancode 186 / KEY_F16 / F4 / F9)</span></div>
+        </div>
+        <button class="btn btn-test" onclick="testButtonApp('KEY_F16')">🚀 Test on TV</button>
+      </div>
+      <div class="input-row">
+        <select id="sel_KEY_F16" onchange="syncInput('KEY_F16')"></select>
+        <input type="text" id="custom_KEY_F16" placeholder="Package name or custom package/activity">
+      </div>
+    </div>
+
+    <!-- Disney+ Hotstar -->
+    <div class="card" data-key="KEY_F14">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">⭐</div>
+          <div>Disney+ Hotstar Button <span class="btn-meta">(Scancode 184 / KEY_F14 / F8)</span></div>
+        </div>
+        <button class="btn btn-test" onclick="testButtonApp('KEY_F14')">🚀 Test on TV</button>
+      </div>
+      <div class="input-row">
+        <select id="sel_KEY_F14" onchange="syncInput('KEY_F14')"></select>
+        <input type="text" id="custom_KEY_F14" placeholder="Package name or custom package/activity">
+      </div>
+    </div>
+
+    <!-- Netflix -->
+    <div class="card" data-key="KEY_F15">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">🍿</div>
+          <div>Netflix Button <span class="btn-meta">(Scancode 185 / KEY_F15 / F7)</span></div>
+        </div>
+        <button class="btn btn-test" onclick="testButtonApp('KEY_F15')">🚀 Test on TV</button>
+      </div>
+      <div class="input-row">
+        <select id="sel_KEY_F15" onchange="syncInput('KEY_F15')"></select>
+        <input type="text" id="custom_KEY_F15" placeholder="Package name or custom package/activity">
+      </div>
+    </div>
+
+    <!-- Live TV -->
+    <div class="card" data-key="KEY_F13">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">📺</div>
+          <div>Live TV / Guide Button <span class="btn-meta">(Scancode 183 / KEY_F13 / KEY_TV / 377)</span></div>
+        </div>
+        <button class="btn btn-test" onclick="testButtonApp('KEY_F13')">🚀 Test on TV</button>
+      </div>
+      <div class="input-row">
+        <select id="sel_KEY_F13" onchange="syncInput('KEY_F13')"></select>
+        <input type="text" id="custom_KEY_F13" placeholder="Package name or custom package/activity">
+      </div>
+    </div>
+
+    <!-- Mic / Assistant -->
+    <div class="card">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">🎙️</div>
+          <div>Google Assistant Mic Button <span class="btn-meta">(Scancode 217 / KEY_SEARCH / ASSIST)</span></div>
+        </div>
+        <button class="btn btn-test" onclick="testButtonApp('MIC')">🚀 Trigger Assistant</button>
+      </div>
+      <p style="font-size:0.85rem; color: var(--dim);">Permanently routed to Google Assistant Trampoline (<code>com.google.android.katniss</code>). Activates voice search instantly on button press.</p>
+    </div>
+
+    <!-- Custom Buttons Section -->
+    <div class="section-header">
+      <div class="section-title">➕ Custom Mapped Buttons</div>
+      <button class="btn btn-accent" onclick="toggleAddBox()">➕ Map New Button</button>
+    </div>
+
+    <!-- Add New Button Box -->
+    <div id="addCardBox">
+      <h3 style="color:var(--heading); font-size:1.05rem; margin-bottom:12px;">Map a New Remote Button</h3>
+      
+      <div class="form-group">
+        <label>1. Custom Button Name (Friendly Label):</label>
+        <input type="text" id="newBtnName" placeholder="e.g. Mute Button, Red Color Button, Guide, Number 1...">
+      </div>
+
+      <div class="form-group">
+        <label>2. Which Button to Map? (Select Preset, Detect Live, or Type Key):</label>
+        <div class="detect-row">
+          <select id="newBtnKeyPreset" onchange="onKeyPresetChange()">
+            <option value="">-- Choose Common Remote Button --</option>
+            <optgroup label="Audio & Media">
+              <option value="KEY_MUTE">Mute Button (KEY_MUTE)</option>
+              <option value="KEY_VOLUMEUP">Volume Up (KEY_VOLUMEUP)</option>
+              <option value="KEY_VOLUMEDOWN">Volume Down (KEY_VOLUMEDOWN)</option>
+              <option value="KEY_PLAYPAUSE">Play / Pause (KEY_PLAYPAUSE)</option>
+              <option value="KEY_FASTFORWARD">Fast Forward (KEY_FASTFORWARD)</option>
+              <option value="KEY_REWIND">Rewind (KEY_REWIND)</option>
+            </optgroup>
+            <optgroup label="Colored Buttons">
+              <option value="KEY_RED">Red Button (KEY_RED)</option>
+              <option value="KEY_GREEN">Green Button (KEY_GREEN)</option>
+              <option value="KEY_YELLOW">Yellow Button (KEY_YELLOW)</option>
+              <option value="KEY_BLUE">Blue Button (KEY_BLUE)</option>
+            </optgroup>
+            <optgroup label="Navigation & Info">
+              <option value="KEY_INFO">Info Button (KEY_INFO)</option>
+              <option value="KEY_EPG">EPG / Guide (KEY_EPG)</option>
+              <option value="KEY_SUBTITLE">Subtitles / CC (KEY_SUBTITLE)</option>
+              <option value="KEY_AUDIO">Audio Language (KEY_AUDIO)</option>
+              <option value="KEY_CHANNELUP">Channel Up (KEY_CHANNELUP)</option>
+              <option value="KEY_CHANNELDOWN">Channel Down (KEY_CHANNELDOWN)</option>
+            </optgroup>
+            <optgroup label="Number Keys (0-9)">
+              <option value="KEY_0">Number 0 (KEY_0)</option>
+              <option value="KEY_1">Number 1 (KEY_1)</option>
+              <option value="KEY_2">Number 2 (KEY_2)</option>
+              <option value="KEY_3">Number 3 (KEY_3)</option>
+              <option value="KEY_4">Number 4 (KEY_4)</option>
+              <option value="KEY_5">Number 5 (KEY_5)</option>
+              <option value="KEY_6">Number 6 (KEY_6)</option>
+              <option value="KEY_7">Number 7 (KEY_7)</option>
+              <option value="KEY_8">Number 8 (KEY_8)</option>
+              <option value="KEY_9">Number 9 (KEY_9)</option>
+            </optgroup>
+            <option value="CUSTOM">-- Enter Custom Key / Scancode Manually --</option>
+          </select>
+          <button class="btn btn-secondary" onclick="startKeyDetect()">🔴 Live Detect from Remote</button>
+        </div>
+        <input type="text" id="newBtnKey" placeholder="Key name (e.g. KEY_MUTE) or scancode" style="margin-top:8px;">
+        
+        <div class="pulse-box" id="detectPulse">
+          <span class="pulse-dot"></span>
+          <span id="detectStatus">Listening... Press any button on your TV remote now!</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>3. Target App to Launch:</label>
+        <select id="newBtnAppSel" onchange="syncNewBtnApp()"></select>
+        <input type="text" id="newBtnApp" placeholder="Package name (e.g. com.spotify.music) or activity" style="margin-top:8px;">
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+        <button class="btn btn-secondary" onclick="toggleAddBox(false)">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmAddButton()">➕ Add This Button</button>
+      </div>
+    </div>
+
+    <!-- Container for Dynamically Added Custom Buttons -->
+    <div id="customButtonsList"></div>
+  </div>
+
+  <div id="rawView" style="display: none;">
+    <div class="card">
+      <p style="font-size:0.85rem; color:var(--dim); margin-bottom: 10px;">Directly edit the <code>/data/adb/hotkeys.conf</code> configuration on the STB filesystem:</p>
+      <textarea id="rawText" class="raw-editor"></textarea>
+    </div>
+  </div>
+
+  
+  <!-- Dolby Audio & Vision Engine View -->
+  <div id="dolbyView" style="display:none;">
+    <div class="section-header">
+      <div class="section-title">🎬 Dolby Vision Hardware Engine</div>
+      <button class="btn btn-secondary" onclick="loadDolbyStatus()">🔄 Refresh Status</button>
+    </div>
+
+    <div class="card">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">📺</div>
+          <div>Dolby Vision Video Processing <span class="btn-meta">(Amlogic amvdec &amp; amhdmitx0)</span></div>
+        </div>
+        <div id="dvLiveBadge" class="status-badge" style="background:#221b38; color:#d2a8ff; border:1px solid rgba(210,168,255,0.4);">
+          <span class="status-dot" style="background:#bc8cff;"></span>
+          <span id="dvLiveText">Reading...</span>
+        </div>
+      </div>
+      
+      <div style="font-size:0.88rem; line-height:1.6; color:var(--text); margin-bottom:14px;">
+        <p><strong>Connected Display (HDMI Rx):</strong> <span id="dvCapText" style="color:#58a6ff;">Checking...</span></p>
+        <p><strong>Kernel Pipeline (dolby_vision_enable):</strong> <span id="dvEnableText" style="font-family:monospace;">--</span></p>
+        <p><strong>eFuse Hardware Check Bypass:</strong> <span id="dvBypassText" style="font-family:monospace;">--</span></p>
+        <p><strong>Output Tunneling Mode:</strong> <span id="dvModeText" style="font-family:monospace;">--</span></p>
+        <p><strong>System Properties:</strong> <span id="dvPropText" style="font-family:monospace;">--</span></p>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="setDvState(1)">⚡ Force Enable Dolby Vision &amp; Bypass</button>
+        <button class="btn btn-danger" onclick="setDvState(0)">⏹️ Disable Dolby Vision</button>
+      </div>
+      <p style="font-size:0.75rem; color:var(--dim); margin-top:10px;">
+        ℹ️ Note: When connected to a Dolby Vision capable TV, the Amlogic video pipeline transmits RGB 8-bit or Low-Latency YUV422 12-bit Dolby Vision frames. The eFuse bypass ensures playback works regardless of factory license fuse state.
+      </p>
+    </div>
+
+    <div class="section-header" style="margin-top:24px;">
+      <div class="section-title">🔊 Dolby Audio, Atmos &amp; MS12 Multi-Stream</div>
+    </div>
+
+    <div class="card">
+      <div class="btn-header">
+        <div class="btn-title">
+          <div class="btn-icon">🎧</div>
+          <div>Dolby Audio Processing &amp; Surround Passthrough</div>
+        </div>
+        <div class="status-badge" style="background:#1b2a22; color:#3fb950; border:1px solid rgba(63,185,80,0.4);">
+          <span class="status-dot"></span>
+          <span>Hardware Supported</span>
+        </div>
+      </div>
+
+      <div style="font-size:0.88rem; line-height:1.6; color:var(--text); margin-bottom:14px;">
+        <p><strong>Supported Codecs:</strong> Dolby Digital Plus (E-AC-3), Dolby Atmos with JOC (Joint Object Coding), Dolby TrueHD, DTS / DTS-HD</p>
+        <p><strong>MS12 MultiStream Decoder:</strong> <span id="ms12Text" style="color:#58a6ff;">libms12api_v24.so &amp; libms12v2dapwrapper.so</span></p>
+        <p><strong>Dolby DAP Wrapper:</strong> Active in /vendor/lib/soundfx/</p>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-accent" onclick="launchTvSoundSettings()">⚙️ Open TV Surround Sound Settings</button>
+        <button class="btn btn-secondary" onclick="launchDolbyApp()">🚀 Launch On-Device Dolby App</button>
+      </div>
+      <p style="font-size:0.75rem; color:var(--dim); margin-top:10px;">
+        ℹ️ Tip: In "TV Surround Sound Settings", set format to "Automatic" or manually check "Dolby Atmos in Dolby Digital Plus" for immersive spatial audio.
+      </p>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <div class="footer-inner">
+      <div style="font-size: 0.85rem; color: var(--dim);">
+        STB Host: <strong style="color:var(--heading);" id="stbIp">192.168.1.196</strong>
+      </div>
+      <div style="display:flex; gap: 8px;">
+        <button class="btn btn-secondary" onclick="restartDaemon()">🔄 Restart Daemon</button>
+        <button class="btn btn-secondary" onclick="loadAll()">↻ Reload</button>
+        <button class="btn btn-primary" onclick="saveConfig()">💾 Save & Apply to STB</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Saved successfully!</div>
+
+<script>
+  let installedApps = [];
+  let currentConfigText = "";
+  let customButtons = []; // array of { name, key, target }
+  let detectInterval = null;
+
+  const presets = [
+    { name: "YouTube (Official TV)", pkg: "com.google.android.youtube.tv" },
+    { name: "Amazon Prime Video", pkg: "com.amazon.amazonvideo.livingroom" },
+    { name: "Disney+ Hotstar", pkg: "in.startv.hotstar" },
+    { name: "Netflix", pkg: "com.netflix.ninja" },
+    { name: "JioTV+ (Live Channels)", pkg: "com.jio.media.jiotvplus" },
+    { name: "Live TV App", pkg: "com.jio.media.livetv" },
+    { name: "SmartTube TV", pkg: "com.teamsmart.videomanager.tv" },
+    { name: "SonyLIV TV", pkg: "com.jiotv.sonyliv" },
+    { name: "ZEE5 TV", pkg: "com.zee5.aosp" },
+    { name: "Sun NXT", pkg: "com.suntv.sunnxt" },
+    { name: "VLC for Android", pkg: "org.videolan.vlc" },
+    { name: "Kodi", pkg: "org.xbmc.kodi" },
+    { name: "Projectivy Launcher", pkg: "com.spocky.projengmenu" },
+    { name: "Spotify Music", pkg: "com.spotify.tv.android" },
+    { name: "LocalSend", pkg: "org.localsend.localsend_app" }
+  ];
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.innerText = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2800);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("cardsView").style.display = "none";
+    document.getElementById("rawView").style.display = "none";
+    const dolbyView = document.getElementById("dolbyView");
+    if (dolbyView) dolbyView.style.display = "none";
+
+    if (tab === "cards") {
+      document.querySelectorAll(".tab-btn")[0].classList.add("active");
+      document.getElementById("cardsView").style.display = "block";
+    } else if (tab === "raw") {
+      document.querySelectorAll(".tab-btn")[1].classList.add("active");
+      document.getElementById("rawView").style.display = "block";
+    } else if (tab === "dolby") {
+      document.querySelectorAll(".tab-btn")[2].classList.add("active");
+      if (dolbyView) dolbyView.style.display = "block";
+      loadDolbyStatus();
+    }
+  }
+
+  async function loadDolbyStatus() {
+    try {
+      const res = await fetch("/cgi-bin/api.sh?action=get_dolby_status");
+      const d = await res.json();
+      document.getElementById("dvCapText").innerText = d.dv_cap || "None reported";
+      document.getElementById("dvEnableText").innerText = (d.dv_enable === "Y" ? "Active (Y)" : "Disabled (N)");
+      document.getElementById("dvBypassText").innerText = (d.dv_efuse_bypass === "Y" ? "Active (Bypass Enabled)" : "Normal (N)");
+      document.getElementById("dvModeText").innerText = "Mode " + (d.dv_mode || "5") + " (LL: " + (d.dv_ll || "2") + ")";
+      document.getElementById("dvPropText").innerText = "ro.vendor.platform.support.dolbyvision=" + (d.dv_prop || "false");
+      
+      const badge = document.getElementById("dvLiveText");
+      if (d.dv_enable === "Y") {
+        badge.innerText = "Dolby Vision Engine Active";
+        badge.parentElement.style.background = "#221b38";
+        badge.parentElement.style.color = "#d2a8ff";
+      } else {
+        badge.innerText = "Dolby Vision Disabled";
+        badge.parentElement.style.background = "#21262d";
+        badge.parentElement.style.color = "#8b949e";
+      }
+    } catch(e) {
+      console.error("Error loading dolby status", e);
+    }
+  }
+
+  async function setDvState(enable) {
+    try {
+      const res = await fetch("/cgi-bin/api.sh?action=set_dv_enable&val=" + enable);
+      const d = await res.json();
+      showToast(enable ? "Dolby Vision & eFuse Bypass Enabled!" : "Dolby Vision Disabled");
+      setTimeout(loadDolbyStatus, 500);
+    } catch(e) {
+      showToast("Error updating Dolby Vision state");
+    }
+  }
+
+  async function launchTvSoundSettings() {
+    try {
+      await fetch("/cgi-bin/api.sh?action=launch_tv_sound");
+      showToast("Opened TV Sound Settings on Screen!");
+    } catch(e) {
+      showToast("Error launching Sound Settings");
+    }
+  }
+
+  async function launchDolbyApp() {
+    try {
+      await fetch("/cgi-bin/api.sh?action=test_app&pkg=com.dolby.daxappui");
+      showToast("Launching Dolby Audio Experience App...");
+    } catch(e) {
+      showToast("Error launching Dolby app");
+    }
+  }
+
+  function toggleAddBox(show) {
+    const box = document.getElementById("addCardBox");
+    if (show === undefined) {
+      box.style.display = (box.style.display === "block") ? "none" : "block";
+    } else {
+      box.style.display = show ? "block" : "none";
+    }
+    if (box.style.display === "block") {
+      box.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  function onKeyPresetChange() {
+    const val = document.getElementById("newBtnKeyPreset").value;
+    if (val && val !== "CUSTOM") {
+      document.getElementById("newBtnKey").value = val;
+    }
+  }
+
+  function syncNewBtnApp() {
+    const sel = document.getElementById("newBtnAppSel");
+    if (sel.value) {
+      document.getElementById("newBtnApp").value = sel.value;
+    }
+  }
+
+  async function startKeyDetect() {
+    const pulse = document.getElementById("detectPulse");
+    const status = document.getElementById("detectStatus");
+    pulse.style.display = "flex";
+    status.innerText = "Listening... Press the button on your TV remote now!";
+
+    let initialKey = "";
+    try {
+      const res = await fetch("/cgi-bin/api.sh?action=get_last_key");
+      const data = await res.json();
+      initialKey = data.last_key || "";
+    } catch(e) {}
+
+    let count = 0;
+    if (detectInterval) clearInterval(detectInterval);
+
+    detectInterval = setInterval(async () => {
+      count++;
+      if (count > 20) { // 10 seconds timeout
+        clearInterval(detectInterval);
+        pulse.style.display = "none";
+        alert("Detection timed out. Please try pressing the button again or select from the preset list.");
+        return;
+      }
+      try {
+        const res = await fetch("/cgi-bin/api.sh?action=get_last_key");
+        const data = await res.json();
+        if (data.last_key && data.last_key !== initialKey) {
+          clearInterval(detectInterval);
+          const devName = data.device || "Remote";
+          status.innerText = "✓ Detected: " + data.last_key + " (" + devName + ")";
+          document.getElementById("newBtnKey").value = data.last_key;
+          if (!document.getElementById("newBtnName").value) {
+            document.getElementById("newBtnName").value = devName + " - " + data.last_key;
+          }
+          showToast("Captured " + data.last_key + " from " + devName);
+          setTimeout(() => { pulse.style.display = "none"; }, 1500);
+        }
+      } catch(e) {}
+    }, 500);
+  }
+
+  async function checkStatus() {
+    try {
+      const res = await fetch("/cgi-bin/api.sh?action=status");
+      const data = await res.json();
+      document.getElementById("statusText").innerText = data.daemon_running ? "Daemon Active 🟢" : "Daemon Stopped 🔴";
+      if (data.ip) document.getElementById("stbIp").innerText = data.ip;
+    } catch (e) {
+      document.getElementById("statusText").innerText = "Offline 🔴";
+    }
+  }
+
+  async function loadApps() {
+    try {
+      const res = await fetch("/cgi-bin/api.sh?action=get_apps");
+      const data = await res.json();
+      installedApps = data.apps || [];
+      populateDropdowns();
+      populateNewBtnDropdown();
+    } catch (e) {
+      console.error("Failed loading apps", e);
+    }
+  }
+
+  function fillSelectWithApps(sel) {
+    sel.innerHTML = '<option value="">-- Choose Preset or Installed App --</option>';
+    
+    const optGroupPresets = document.createElement("optgroup");
+    optGroupPresets.label = "Popular TV Apps";
+    presets.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.pkg;
+      opt.innerText = p.name + " (" + p.pkg + ")";
+      optGroupPresets.appendChild(opt);
+    });
+    sel.appendChild(optGroupPresets);
+
+    const optGroupApps = document.createElement("optgroup");
+    optGroupApps.label = "Installed Apps on STB";
+    installedApps.forEach(a => {
+      const opt = document.createElement("option");
+      opt.value = a;
+      opt.innerText = a;
+      optGroupApps.appendChild(opt);
+    });
+    sel.appendChild(optGroupApps);
+  }
+
+  function populateDropdowns() {
+    const keys = ["KEY_F17", "KEY_F16", "KEY_F14", "KEY_F15", "KEY_F13"];
+    keys.forEach(k => {
+      const sel = document.getElementById("sel_" + k);
+      if (sel) fillSelectWithApps(sel);
+    });
+  }
+
+  function populateNewBtnDropdown() {
+    const sel = document.getElementById("newBtnAppSel");
+    if (sel) fillSelectWithApps(sel);
+  }
+
+  function confirmAddButton() {
+    const name = document.getElementById("newBtnName").value.trim() || "Custom Button";
+    const key = document.getElementById("newBtnKey").value.trim().toUpperCase();
+    const target = document.getElementById("newBtnApp").value.trim();
+
+    if (!key) {
+      alert("Please select or detect which button to map!");
+      return;
+    }
+    if (!target) {
+      alert("Please select or enter the target app package!");
+      return;
+    }
+
+    // Check if key already exists
+    const existing = customButtons.find(b => b.key === key);
+    if (existing) {
+      existing.name = name;
+      existing.target = target;
+    } else {
+      customButtons.push({ name, key, target });
+    }
+
+    // Reset inputs
+    document.getElementById("newBtnName").value = "";
+    document.getElementById("newBtnKey").value = "";
+    document.getElementById("newBtnApp").value = "";
+    document.getElementById("newBtnKeyPreset").value = "";
+    toggleAddBox(false);
+
+    renderCustomButtons();
+    showToast("Added " + name + " (" + key + ")");
+  }
+
+  function deleteCustomButton(index) {
+    if (confirm("Remove this button mapping?")) {
+      const removed = customButtons.splice(index, 1);
+      renderCustomButtons();
+      showToast("Removed " + (removed[0] ? removed[0].name : "button"));
+    }
+  }
+
+  function renderCustomButtons() {
+    const container = document.getElementById("customButtonsList");
+    container.innerHTML = "";
+
+    customButtons.forEach((btn, idx) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.id = "custom_card_" + idx;
+      card.innerHTML = `
+        <div class="btn-header">
+          <div class="btn-title">
+            <div class="btn-icon">🎯</div>
+            <div>${escapeHtml(btn.name)} <span class="btn-meta">(${escapeHtml(btn.key)})</span></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-test" onclick="testCustomApp('${escapeHtml(btn.target)}')">🚀 Test on TV</button>
+            <button class="btn btn-danger" onclick="deleteCustomButton(${idx})">🗑️ Delete</button>
+          </div>
+        </div>
+        <div class="input-row">
+          <select id="custom_sel_${idx}" onchange="syncCustomCard(${idx})"></select>
+          <input type="text" id="custom_inp_${idx}" value="${escapeHtml(btn.target)}" onchange="updateCustomTarget(${idx})">
+        </div>
+      `;
+      container.appendChild(card);
+
+      const sel = document.getElementById("custom_sel_" + idx);
+      fillSelectWithApps(sel);
+      sel.value = btn.target;
+    });
+  }
+
+  function syncCustomCard(idx) {
+    const sel = document.getElementById("custom_sel_" + idx);
+    const inp = document.getElementById("custom_inp_" + idx);
+    if (sel.value) {
+      inp.value = sel.value;
+      customButtons[idx].target = sel.value;
+    }
+  }
+
+  function updateCustomTarget(idx) {
+    const inp = document.getElementById("custom_inp_" + idx);
+    customButtons[idx].target = inp.value.trim();
+  }
+
+  function escapeHtml(str) {
+    return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  async function loadConfig() {
+    try {
+      const res = await fetch("/cgi-bin/api.sh?action=get_config");
+      const data = await res.json();
+      currentConfigText = data.config || "";
+      document.getElementById("rawText").value = currentConfigText;
+      parseConfigToCards(currentConfigText);
+    } catch (e) {
+      console.error("Failed loading config", e);
+    }
+  }
+
+  function parseConfigToCards(conf) {
+    const lines = conf.split("\n");
+    const map = {};
+    const labels = {};
+    let lastComment = "";
+
+    lines.forEach(l => {
+      const trimmed = l.trim();
+      if (!trimmed) return;
+      if (trimmed.startsWith("#")) {
+        if (trimmed.startsWith("# Custom:")) {
+          lastComment = trimmed.replace("# Custom:", "").trim();
+        }
+        return;
+      }
+      const idx = trimmed.indexOf("=");
+      if (idx !== -1) {
+        const k = trimmed.substring(0, idx).trim();
+        const v = trimmed.substring(idx + 1).trim();
+        map[k] = v;
+        if (lastComment) {
+          labels[k] = lastComment;
+          lastComment = "";
+        }
+      }
+    });
+
+    const standardKeys = {
+      "KEY_F17": map["KEY_F17"] || "",
+      "KEY_F16": map["KEY_F16"] || "",
+      "KEY_F14": map["KEY_F14"] || "",
+      "KEY_F15": map["KEY_F15"] || "",
+      "KEY_F13": map["KEY_F13"] || map["KEY_TV"] || ""
+    };
+
+    for (let k in standardKeys) {
+      const val = standardKeys[k];
+      const customInput = document.getElementById("custom_" + k);
+      const sel = document.getElementById("sel_" + k);
+      if (customInput) customInput.value = val;
+      if (sel) sel.value = val;
+    }
+
+    // Core system navigation and standard primary keys that should not create duplicate custom cards
+    const standardAliases = new Set([
+      "KEY_HOMEPAGE", "KEY_HOME", "KEY_SEARCH", "KEY_VOICECOMMAND",
+      "KEY_F17", "KEY_F16", "KEY_F14", "KEY_F15", "KEY_F13", "KEY_TV"
+    ]);
+
+    customButtons = [];
+    for (let k in map) {
+      if (!standardAliases.has(k)) {
+        const name = labels[k] || (k.replace("KEY_", "") + " Button");
+        customButtons.push({ name, key: k, target: map[k] });
+      }
+    }
+    renderCustomButtons();
+  }
+
+  function syncInput(k) {
+    const sel = document.getElementById("sel_" + k);
+    const inp = document.getElementById("custom_" + k);
+    if (sel.value) inp.value = sel.value;
+  }
+
+  async function testButtonApp(k) {
+    let pkg = "";
+    if (k === "MIC") {
+      pkg = "com.google.android.katniss/com.google.android.apps.tvsearch.app.launch.trampoline.SearchActivityTrampoline";
+    } else {
+      pkg = document.getElementById("custom_" + k).value.trim();
+    }
+    testCustomApp(pkg);
+  }
+
+  async function testCustomApp(pkg) {
+    if (!pkg) {
+      alert("No application specified for this button!");
+      return;
+    }
+    try {
+      showToast("Launching " + pkg + " on TV screen...");
+      await fetch("/cgi-bin/api.sh?action=test_app&pkg=" + encodeURIComponent(pkg));
+    } catch (e) {
+      alert("Failed to send test command: " + e);
+    }
+  }
+
+  async function saveConfig() {
+    let newConf = "";
+    if (document.getElementById("rawView").style.display !== "none") {
+      newConf = document.getElementById("rawText").value;
+    } else {
+      const yt = document.getElementById("custom_KEY_F17").value.trim();
+      const jio = document.getElementById("custom_KEY_F16").value.trim();
+      const hotstar = document.getElementById("custom_KEY_F14").value.trim();
+      const netflix = document.getElementById("custom_KEY_F15").value.trim();
+      const livetv = document.getElementById("custom_KEY_F13").value.trim();
+
+      newConf = `# ========================================================\n` +
+        `# JioSTB Universal Remote Hotkeys Configuration\n` +
+        `# Generated via Web UI Manager\n` +
+        `# ========================================================\n\n` +
+        `# Core System Navigation (PROTECTED - Always Active)\n` +
+        `KEY_HOMEPAGE=com.overdevs.at4k/.MainActivity\n` +
+        `KEY_HOME=com.overdevs.at4k/.MainActivity\n` +
+        `KEY_SEARCH=com.google.android.katniss\n` +
+        `KEY_VOICECOMMAND=com.google.android.katniss\n\n` +
+        `# --- Dedicated App Shortcut Buttons ---\n`;
+
+      if (yt) newConf += `# YouTube Button\nKEY_F17=${yt}\n\n`;
+      if (jio) newConf += `# JioCinema / Streaming Button\nKEY_F16=${jio}\n\n`;
+      if (hotstar) newConf += `# Disney+ Hotstar Button\nKEY_F14=${hotstar}\n\n`;
+      if (netflix) newConf += `# Netflix Button\nKEY_F15=${netflix}\n\n`;
+      if (livetv) newConf += `# Live TV / Guide Button\nKEY_F13=${livetv}\nKEY_TV=${livetv}\n\n`;
+
+      newConf += `# --- Custom Mapped Buttons ---\n`;
+      customButtons.forEach(btn => {
+        if (btn.key && btn.target) {
+          newConf += `# Custom: ${btn.name}\n${btn.key}=${btn.target}\n\n`;
+        }
+      });
+    }
+
+    try {
+      showToast("Saving configuration to STB...");
+      const res = await fetch("/cgi-bin/api.sh?action=save_config", {
+        method: "POST",
+        body: newConf
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        showToast("✓ Successfully saved and applied!");
+        document.getElementById("rawText").value = newConf;
+        parseConfigToCards(newConf);
+      } else {
+        alert("Error saving: " + JSON.stringify(data));
+      }
+    } catch (e) {
+      alert("Save failed: " + e);
+    }
+  }
+
+  async function restartDaemon() {
+    try {
+      showToast("Restarting hotkey daemon...");
+      await fetch("/cgi-bin/api.sh?action=restart_daemon");
+      setTimeout(checkStatus, 1500);
+      showToast("✓ Daemon restarted successfully!");
+    } catch (e) {
+      alert("Failed restarting daemon: " + e);
+    }
+  }
+
+  async function loadAll() {
+    await checkStatus();
+    await loadApps();
+    await loadConfig();
+  }
+
+  window.onload = loadAll;
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+Place downloaded JHSD200 v1.0.0 Release images here if flashing offline:
+- boot.img
+- logo_custom.img
+- odm_ext_custom.img
+- vbmeta.img
+- super_custom.img (extracted from super_custom.img.zip)
+- sha256sums.txt
+
+Or simply double-click 1-Click-Flash.bat in the root folder to auto-download and verify everything.
